@@ -1,0 +1,15 @@
+{
+  "name": "task-planner-coursework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Планировщик задач — клиентское веб-приложение для курсового проекта",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node tools/serve.js",
+    "build:docx": "node tools/build-docx.js",
+    "build:pptx": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-pptx.ps1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

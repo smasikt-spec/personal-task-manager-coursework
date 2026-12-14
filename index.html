@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Планировщик задач — клиентское веб-приложение для управления личными задачами: сроки, приоритеты, статусы, поиск и локальное хранение.">
+  <meta name="theme-color" content="#2f3f9e">
+  <title>Планировщик задач</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233b5bdb'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12.5l5 5L20 6.5"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <p class="brand-eyebrow">Курсовой проект · МДК.02.02</p>
+          <h1>Планировщик задач</h1>
+          <p class="brand-subtitle">Личные дела, сроки и приоритеты в одном списке. Данные остаются в вашем браузере.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-header" id="export-btn" title="Скачать резервную копию задач в JSON">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path>
+          </svg>
+          Экспорт
+        </button>
+        <button type="button" class="btn btn-header" id="import-btn" title="Загрузить задачи из JSON-файла">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21V9"></path><path d="M7 14l5-5 5 5"></path><path d="M5 3h14"></path>
+          </svg>
+          Импорт
+        </button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button type="button" class="btn btn-primary btn-add" id="add-task-btn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14"></path><path d="M5 12h14"></path>
+          </svg>
+          Добавить задачу
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="storage-warning" id="storage-warning" role="alert" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path>
+      </svg>
+      <span id="storage-warning-text"></span>
+    </div>
+  </div>
+
+  <main class="container" id="main">
+    <section class="stats" aria-label="Сводка по задачам">
+      <div class="stat-card">
+        <span class="stat-label">Всего</span>
+        <span class="stat-value" data-stat="total">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Запланировано</span>
+        <span class="stat-value" data-stat="planned">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">В работе</span>
+        <span class="stat-value" data-stat="inProgress">0</span>
+      </div>
+      <div class="stat-card stat-overdue" id="stat-overdue-card">
+        <span class="stat-label">Просрочено</span>
+        <span class="stat-value" data-stat="overdue">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Завершено</span>
+        <span class="stat-value" data-stat="done">0</span>
+      </div>
+    </section>
+
+    <section class="toolbar-card" aria-label="Поиск, фильтры и сортировка">
+      <div class="search-field">
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <label class="visually-hidden" for="search-input">Поиск задач по названию и описанию</label>
+        <input type="search" id="search-input" placeholder="Поиск по названию и описанию" autocomplete="off">
+        <button type="button" class="search-clear" id="clear-search" aria-label="Очистить поиск" hidden>&times;</button>
+      </div>
+
+      <div class="filters">
+        <label class="select-field">
+          <span>Статус</span>
+          <select id="filter-status">
+            <option value="all">Все статусы</option>
+            <option value="planned">Запланирована</option>
+            <option value="in-progress">В работе</option>
+            <option value="done">Завершена</option>
+          </select>
+        </label>
+        <label class="select-field">
+          <span>Приоритет</span>
+          <select id="filter-priority">
+            <option value="all">Любой приоритет</option>
+            <option value="high">Высокий</option>
+            <option value="medium">Средний</option>
+            <option value="low">Низкий</option>
+          </select>
+        </label>
+        <label class="select-field">
+          <span>Сортировка</span>
+          <select id="sort-select">
+            <option value="due-asc">Сначала ближайший срок</option>
+            <option value="priority-desc">Сначала высокий приоритет</option>
+            <option value="title-asc">По названию (А–Я)</option>
+            <option value="created-desc">Сначала новые</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-ghost btn-reset" id="reset-filters">Сбросить</button>
+      </div>
+    </section>
+
+    <div class="list-header">
+      <h2>Задачи</h2>
+      <p class="results-summary" id="results-summary"></p>
+    </div>
+
+    <ul class="task-list" id="task-list" aria-label="Список задач"></ul>
+
+    <section class="empty-state" id="empty-state" hidden>
+      <div class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H5a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-4"></path>
+          <path d="M9 12l2 2 4-4"></path><path d="M15 3h6v6"></path><path d="M21 3l-6 6"></path>
+        </svg>
+      </div>
+      <h2 id="empty-title">Пока нет ни одной задачи</h2>
+      <p id="empty-text">Добавьте первую задачу, чтобы начать планировать дела и не потерять важные сроки.</p>
+      <div class="empty-actions">
+        <button type="button" class="btn btn-primary" id="empty-add-btn">Создать задачу</button>
+        <button type="button" class="btn btn-ghost" id="load-demo-btn">Загрузить примеры</button>
+        <button type="button" class="btn btn-ghost" id="empty-reset-btn" hidden>Сбросить фильтры</button>
+      </div>
+    </section>
+
+    <p class="visually-hidden" id="live-region" aria-live="polite"></p>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <p>Курсовой проект · Волосский Сергей · 2026</p>
+      <p>HTML5 · CSS3 · JavaScript ES6+ · localStorage</p>
+    </div>
+  </footer>
+
+  <dialog class="dialog" id="task-dialog" aria-labelledby="task-dialog-title">
+    <form class="dialog-form" id="task-form" novalidate>
+      <header class="dialog-header">
+        <div>
+          <h2 id="task-dialog-title">Новая задача</h2>
+          <p class="dialog-subtitle" id="task-dialog-subtitle">Опишите дело и укажите срок, если он важен.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog aria-label="Закрыть окно">&times;</button>
+      </header>
+
+      <div class="dialog-body">
+        <input type="hidden" id="task-id" name="id">
+
+        <div class="field">
+          <label for="task-title">Название <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="task-title" name="title" maxlength="120" required autocomplete="off" placeholder="Например, подготовить отчёт за квартал">
+          <p class="field-error" data-error-for="title" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="task-description">Описание</label>
+          <textarea id="task-description" name="description" maxlength="1000" rows="3" placeholder="Детали, шаги, ссылки — всё, что поможет выполнить задачу"></textarea>
+          <div class="field-hint-row">
+            <span class="field-hint">Необязательное поле</span>
+            <span class="char-counter" id="description-counter">0 / 1000</span>
+          </div>
+          <p class="field-error" data-error-for="description" hidden></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="task-due-date">Срок</label>
+            <input type="date" id="task-due-date" name="dueDate">
+            <p class="field-error" data-error-for="dueDate" hidden></p>
+          </div>
+          <div class="field">
+            <label for="task-priority">Приоритет</label>
+            <select id="task-priority" name="priority">
+              <option value="low">Низкий</option>
+              <option value="medium" selected>Средний</option>
+              <option value="high">Высокий</option>
+            </select>
+            <p class="field-error" data-error-for="priority" hidden></p>
+          </div>
+          <div class="field">
+            <label for="task-status">Статус</label>
+            <select id="task-status" name="status">
+              <option value="planned" selected>Запланирована</option>
+              <option value="in-progress">В работе</option>
+              <option value="done">Завершена</option>
+            </select>
+            <p class="field-error" data-error-for="status" hidden></p>
+          </div>
+        </div>
+
+        <p class="form-error" id="task-form-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog>Отмена</button>
+        <button type="submit" class="btn btn-primary" id="task-submit">Сохранить</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-small" id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-form">
+      <header class="dialog-header">
+        <div>
+          <h2 id="confirm-title">Подтверждение</h2>
+          <p class="dialog-subtitle" id="confirm-message"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-confirm aria-label="Закрыть окно">&times;</button>
+      </header>
+      <footer class="dialog-footer">
+        <button type="button" class="btn btn-ghost" data-close-confirm>Отмена</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Подтвердить</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <template id="task-card-template">
+    <li class="task-card">
+      <article class="task-card-inner">
+        <div class="task-card-main">
+          <div class="task-card-top">
+            <h3 class="task-title" data-field="title"></h3>
+            <span class="badge badge-priority" data-field="priority"></span>
+          </div>
+          <p class="task-description" data-field="description"></p>
+          <div class="task-meta">
+            <span class="badge badge-status" data-field="status"></span>
+            <span class="task-due" data-field="due">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                <path d="M16 3v4"></path><path d="M8 3v4"></path><path d="M3 11h18"></path>
+              </svg>
+              <span data-field="due-text"></span>
+            </span>
+            <span class="badge badge-overdue" data-field="overdue" hidden>Просрочено</span>
+          </div>
+        </div>
+        <div class="task-actions">
+          <button type="button" class="btn btn-card" data-action="toggle"></button>
+          <button type="button" class="btn btn-card" data-action="edit">Изменить</button>
+          <button type="button" class="btn btn-card btn-card-danger" data-action="delete">Удалить</button>
+        </div>
+      </article>
+    </li>
+  </template>
+
+  <script src="js/utils/date.js"></script>
+  <script src="js/model/task.js"></script>
+  <script src="js/model/task-store.js"></script>
+  <script src="js/services/query.js"></script>
+  <script src="js/services/storage.js"></script>
+  <script src="js/view/task-view.js"></script>
+  <script src="js/controller/app-controller.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
