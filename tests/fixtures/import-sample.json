@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "app": "task-planner",
+  "tasks": [
+    {
+      "id": "imp-1",
+      "title": "Импортированная задача",
+      "description": "Проверка загрузки из JSON-файла",
+      "dueDate": "2027-01-10",
+      "priority": "high",
+      "status": "planned",
+      "createdAt": "2026-12-13T10:00:00.000Z",
+      "updatedAt": "2026-12-13T10:00:00.000Z"
+    },
+    {
+      "id": "imp-2",
+      "title": "Вторая задача из файла",
+      "description": "",
+      "dueDate": "",
+      "priority": "low",
+      "status": "done",
+      "createdAt": "2026-12-13T11:00:00.000Z",
+      "updatedAt": "2026-12-13T11:00:00.000Z"
+    },
+    {
+      "id": "imp-3",
+      "title": "   ",
+      "description": "Некорректная запись без названия"
+    }
+  ]
+}
